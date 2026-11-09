@@ -1,110 +1,133 @@
-%{?_javapackages_macros:%_javapackages_macros}
-Name:           maven-compiler-plugin
-Version:        3.3
-Release:        1.2
-Summary:        Maven Compiler Plugin
+Name:		maven-compiler-plugin
+Version:	3.16.0
+Release:	1
+Summary:	Compiles the sources of a Maven project
 Group:		Development/Java
+License:	Apache-2.0
+URL:		https://maven.apache.org/plugins/maven-compiler-plugin/
+Source0:	https://github.com/apache/maven-compiler-plugin/archive/refs/tags/maven-compiler-plugin-%{version}.tar.gz#/maven-compiler-plugin-%{version}.tar.gz
+# The tag has no license file. This copy is in git, so the build does not
+# download it.
+Source1:	LICENSE-2.0.txt
+BuildArch:	noarch
+BuildRequires:	python
+BuildRequires:	maven
+BuildRequires:	maven-components >= 3.10.0
+BuildRequires:	java-current-devel
+# Generates META-INF/maven/plugin.xml. The separate annotations package
+# conflicts with maven-components on the same index file.
+BuildRequires:	maven-plugin-tools
+BuildRequires:	mvn(org.apache.maven.plugins:maven-plugin-plugin)
+BuildRequires:	mvn(org.codehaus.plexus:plexus-compiler-api)
+BuildRequires:	mvn(org.codehaus.plexus:plexus-compiler-manager)
+BuildRequires:	mvn(org.codehaus.plexus:plexus-compiler-javac)
+BuildRequires:	plexus-compiler >= 2.18.0
+Requires:	plexus-compiler >= 2.18.0
+BuildRequires:	mvn(org.codehaus.plexus:plexus-java)
+BuildRequires:	plexus-java >= 1.7.0
+Requires:	plexus-java >= 1.7.0
+BuildRequires:	mvn(org.apache.maven.shared:maven-shared-utils)
+BuildRequires:	maven-shared-utils >= 3.5.0
+Requires:	maven-shared-utils >= 3.5.0
+BuildRequires:	mvn(org.apache.maven.shared:maven-shared-incremental)
+BuildRequires:	maven-shared-incremental >= 1.1-5.3
+Requires:	maven-shared-incremental >= 1.1-5.3
+BuildRequires:	mvn(commons-io:commons-io)
+BuildRequires:	apache-commons-io >= 1:2.22.0
+Requires:	apache-commons-io >= 1:2.22.0
+BuildRequires:	mvn(org.codehaus.plexus:plexus-utils)
+BuildRequires:	plexus-utils >= 3.6.2
+Requires:	plexus-utils >= 3.6.2
+BuildRequires:	mvn(org.ow2.asm:asm)
+BuildRequires:	objectweb-asm >= 9.11.1
+Requires:	objectweb-asm >= 9.11.1
+BuildRequires:	mvn(javax.inject:javax.inject)
+# javax.inject and jakarta-inject both provide this coordinate.
+BuildRequires:	javax.inject >= 1-2
+Requires:	javax.inject >= 1-2
+BuildRequires:	mvn(org.apache.maven:maven-plugin-api)
+BuildRequires:	mvn(org.apache.maven:maven-core)
+BuildRequires:	mvn(org.apache.maven:maven-artifact)
+BuildRequires:	mvn(org.apache.maven:maven-model)
+BuildRequires:	mvn(org.apache.maven.resolver:maven-resolver-api)
+BuildRequires:	mvn(org.apache.maven.resolver:maven-resolver-util)
+BuildRequires:	mvn(org.apache.maven.plugin-tools:maven-plugin-annotations)
+BuildSystem:	maven
+BuildOption(install):	--file-name %{name}
 
-License:        ASL 2.0
-URL:            https://maven.apache.org/plugins/maven-compiler-plugin
-Source0:        http://repo1.maven.org/maven2/org/apache/maven/plugins/%{name}/%{version}/%{name}-%{version}-source-release.zip
-
-BuildArch: noarch
-
-BuildRequires:  maven-local
-BuildRequires:  mvn(junit:junit)
-BuildRequires:  mvn(org.apache.maven:maven-artifact)
-BuildRequires:  mvn(org.apache.maven:maven-core)
-BuildRequires:  mvn(org.apache.maven:maven-plugin-api)
-BuildRequires:  mvn(org.apache.maven:maven-toolchain)
-BuildRequires:  mvn(org.apache.maven.plugins:maven-plugins:pom:)
-BuildRequires:  mvn(org.apache.maven.plugin-testing:maven-plugin-testing-harness)
-BuildRequires:  mvn(org.apache.maven.plugin-tools:maven-plugin-annotations)
-BuildRequires:  mvn(org.apache.maven.shared:maven-shared-incremental)
-BuildRequires:  mvn(org.apache.maven.shared:maven-shared-utils)
-BuildRequires:  mvn(org.codehaus.plexus:plexus-compiler-api) >= 2.0
-BuildRequires:  mvn(org.codehaus.plexus:plexus-compiler-manager)
-BuildRequires:  mvn(org.codehaus.plexus:plexus-container-default)
-BuildRequires:  mvn(org.mockito:mockito-core)
-
-Provides:       maven2-plugin-compiler = %{version}-%{release}
-Obsoletes:      maven2-plugin-compiler <= 0:2.0.8
+Obsoletes:	maven2-plugin-compiler <= 0:2.0.8
+Provides:	maven2-plugin-compiler = %{EVRD}
+Obsoletes:	maven-compiler-plugin-javadoc < %{EVRD}
 
 %description
-The Compiler Plugin is used to compile the sources of your project.
-
-%package javadoc
-
-Summary:        Javadoc for %{name}
-
-%description javadoc
-API documentation for %{name}.
+Compiles main and test sources. 3.16 is the last stable release.
+4.0.0 is still a beta. The default compiler is plexus-compiler-javac
+2.18, which accepts a 1.8 release version. Tests need JUnit Jupiter,
+so they are not run.
 
 %prep
-%setup -q 
+%autosetup -n maven-compiler-plugin-maven-compiler-plugin-%{version}
+rm -rf src/test src/it .github
+cp -p %{SOURCE1} LICENSE
+python - <<'PY'
+import xml.etree.ElementTree as ET
+NS = "http://maven.apache.org/POM/4.0.0"
+ET.register_namespace("", NS)
 
-%build
-%mvn_build -f
+def tag(name):
+    return "{" + NS + "}" + name
 
-%install
-%mvn_install
+def add(parent, name, text):
+    node = ET.SubElement(parent, tag(name))
+    node.text = text
+    return node
+
+root = ET.Element(tag("project"))
+add(root, "modelVersion", "4.0.0")
+add(root, "groupId", "org.apache.maven.plugins")
+add(root, "artifactId", "maven-compiler-plugin")
+add(root, "version", "%{version}")
+add(root, "packaging", "maven-plugin")
+add(root, "name", "Apache Maven Compiler Plugin")
+props = ET.SubElement(root, tag("properties"))
+add(props, "maven.compiler.release", "8")
+add(props, "project.build.sourceEncoding", "UTF-8")
+deps = ET.SubElement(root, tag("dependencies"))
+items = (
+    ("org.codehaus.plexus", "plexus-compiler-api", "2.18.0", None),
+    ("org.codehaus.plexus", "plexus-compiler-manager", "2.18.0", None),
+    ("org.codehaus.plexus", "plexus-compiler-javac", "2.18.0", "runtime"),
+    ("org.codehaus.plexus", "plexus-java", "1.7.0", None),
+    ("org.apache.maven.shared", "maven-shared-utils", "3.5.0", None),
+    ("org.apache.maven.shared", "maven-shared-incremental", "1.1", None),
+    ("commons-io", "commons-io", "2.22.0", None),
+    ("org.codehaus.plexus", "plexus-utils", "3.6.2", None),
+    ("org.ow2.asm", "asm", "9.11.1", None),
+    ("javax.inject", "javax.inject", "1", None),
+    ("org.apache.maven", "maven-plugin-api", "3.10.0", "provided"),
+    ("org.apache.maven", "maven-core", "3.10.0", "provided"),
+    ("org.apache.maven", "maven-artifact", "3.10.0", "provided"),
+    ("org.apache.maven", "maven-model", "3.10.0", "provided"),
+    ("org.apache.maven.resolver", "maven-resolver-api", "2.0.24", "provided"),
+    ("org.apache.maven.resolver", "maven-resolver-util", "2.0.24", "provided"),
+    ("org.apache.maven.plugin-tools", "maven-plugin-annotations", "3.15.2", "provided"),
+)
+for group, artifact, version, scope in items:
+    dep = ET.SubElement(deps, tag("dependency"))
+    add(dep, "groupId", group)
+    add(dep, "artifactId", artifact)
+    add(dep, "version", version)
+    if scope:
+        add(dep, "scope", scope)
+build = ET.SubElement(root, tag("build"))
+plugins = ET.SubElement(build, tag("plugins"))
+plugin = ET.SubElement(plugins, tag("plugin"))
+add(plugin, "groupId", "org.apache.maven.plugins")
+add(plugin, "artifactId", "maven-plugin-plugin")
+# The lifecycle binding asks for 3.15.1. The packaged plugin is 3.16.0.
+add(plugin, "version", "3.16.0")
+ET.ElementTree(root).write("pom.xml", encoding="utf-8", xml_declaration=True)
+PY
 
 %files -f .mfiles
-%doc LICENSE NOTICE
-
-%files javadoc -f .mfiles-javadoc
-%doc LICENSE NOTICE
-
-%changelog
-* Sat Aug 03 2013 Fedora Release Engineering <rel-eng@lists.fedoraproject.org> - 3.1-3
-- Rebuilt for https://fedoraproject.org/wiki/Fedora_20_Mass_Rebuild
-
-* Wed Apr 24 2013 Michal Srb <msrb@redhat.com> - 3.1-2
-- Build against proper maven-shared-incremental artifactId
-
-* Wed Apr 24 2013 Michal Srb <msrb@redhat.com> - 3.1-1
-- Update to upstream version 3.1
-
-* Tue Mar 05 2013 Michal Srb <msrb@redhat.com> - 3.0-2
-- Build against proper plexus-compiler
-
-* Tue Jan 15 2013 Mikolaj Izdebski <mizdebsk@redhat.com> - 3.0-1
-- Update to upstream version 3.0
-- Build with xmvn
-- Install license files, resolves: rhbz#895544
-
-* Thu Jul 19 2012 Fedora Release Engineering <rel-eng@lists.fedoraproject.org> - 2.5.1-2
-- Rebuilt for https://fedoraproject.org/wiki/Fedora_18_Mass_Rebuild
-
-* Tue Jun 19 2012 Stanislav Ochotnicky <sochotnicky@redhat.com> - 2.5.1-1
-- Updated to latest upstream version (2.5.1)
-
-* Wed May 23 2012 Tomas Radej <tradej@redhat.com> - 2.4-1
-- Updated to latest upstream version
-- Guidelines fixes + Removed RPM workaround
-
-* Fri Jan 13 2012 Fedora Release Engineering <rel-eng@lists.fedoraproject.org> - 2.3.2-5
-- Rebuilt for https://fedoraproject.org/wiki/Fedora_17_Mass_Rebuild
-
-* Mon Jun 27 2011 Stanislav Ochotnicky <sochotnicky@redhat.com> - 2.3.2-4
-- Add few missing (Build)requires
-- Remove post(un) scriptlets with update_maven_depmap
-- Use new add_maven_depmap macro
-
-* Fri Jun 3 2011 Alexander Kurtakov <akurtako@redhat.com> 2.3.2-3
-- Do not require maven2.
-- Guidelines fixes.
-
-* Tue Feb 08 2011 Fedora Release Engineering <rel-eng@lists.fedoraproject.org> - 2.3.2-2
-- Rebuilt for https://fedoraproject.org/wiki/Fedora_15_Mass_Rebuild
-
-* Wed Jan 19 2011 Stanislav Ochotnicky <sochotnicky@redhat.com> - 2.3.2-1
-- Update to latest version (2.3.2)
-- Modifications according to new guidelines
-- Build with maven 3
-
-* Wed May 12 2010 Alexander Kurtakov <akurtako@redhat.com> 2.0.2-2
-- Add missing requires.
-
-* Tue May 11 2010 Alexander Kurtakov <akurtako@redhat.com> 2.0.2-1
-- Initial package.
+%doc LICENSE README.md

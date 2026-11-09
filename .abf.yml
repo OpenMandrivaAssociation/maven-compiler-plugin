@@ -1,2 +1,4 @@
 sources:
+  maven-compiler-plugin-3.16.0.tar.gz: 8f36e4d50c8b7edc87752e5bfc24085aaf9b66f7
+removed_sources:
   maven-compiler-plugin-3.3-source-release.zip: 1a5035708dac56ecbcb10c153110d00871e771f3
